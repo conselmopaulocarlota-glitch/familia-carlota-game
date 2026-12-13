@@ -1,3 +1,6 @@
+const SUPABASE_URL = "https://nuwqoygpdvjmgpykaewn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mA9XY82kGjDjUoE-AbeutQ_lmsc6fzj";
+
 const profiles = [
   { name: "João Custódio", photo: "joao.jpg", initial: "J" },
   { name: "Moisés Mendes", photo: "moises.jpg", initial: "M" },
@@ -13,6 +16,105 @@ let lastQuizShareText = "";
 let pendingProfile = null;
 let pendingRole = "";
 let passwordMode = "";
+
+function supabaseHeaders() {
+  return {
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer " + SUPABASE_KEY,
+    "Content-Type": "application/json",
+    "Prefer": "return=representation"
+  };
+}
+
+async function fetchCloudScores() {
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/familia_scores?select=*", {
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY
+      }
+    });
+    if (!response.ok) return null;
+    const rows = await response.json();
+    const scores = {};
+    rows.forEach(function(row) {
+      scores[row.profile] = {
+        quiz: row.quiz || 0,
+        click: row.click || 0,
+        guess: row.guess || 0,
+        memory: row.memory || 0
+      };
+    });
+    return scores;
+  } catch (e) {
+    return null;
+  }
+}
+
+function mergeScores(localScores, cloudScores) {
+  const merged = localScores || {};
+  Object.keys(cloudScores || {}).forEach(function(name) {
+    if (!merged[name]) {
+      merged[name] = cloudScores[name];
+      return;
+    }
+    merged[name] = {
+      quiz: Math.max(merged[name].quiz || 0, cloudScores[name].quiz || 0),
+      click: Math.max(merged[name].click || 0, cloudScores[name].click || 0),
+      guess: Math.max(merged[name].guess || 0, cloudScores[name].guess || 0),
+      memory: Math.max(merged[name].memory || 0, cloudScores[name].memory || 0)
+    };
+  });
+  return merged;
+}
+
+async function syncScoresFromCloud() {
+  const cloudScores = await fetchCloudScores();
+  if (!cloudScores) return false;
+  const merged = mergeScores(loadScores(), cloudScores);
+  saveScores(merged);
+  uploadScoreFor(getCurrentProfile());
+  return true;
+}
+
+async function uploadScoreFor(name) {
+  try {
+    const scores = loadScores();
+    const item = ensureScore(scores, name);
+    await fetch(SUPABASE_URL + "/rest/v1/familia_scores", {
+      method: "POST",
+      headers: Object.assign(supabaseHeaders(), {
+        "Prefer": "resolution=merge-duplicates"
+      }),
+      body: JSON.stringify({
+        profile: name,
+        quiz: item.quiz || 0,
+        click: item.click || 0,
+        guess: item.guess || 0,
+        memory: item.memory || 0,
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (e) {}
+}
+
+async function deleteCloudScore(name) {
+  try {
+    await fetch(SUPABASE_URL + "/rest/v1/familia_scores?profile=eq." + encodeURIComponent(name), {
+      method: "DELETE",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY
+      }
+    });
+  } catch (e) {}
+}
+
+async function deleteAllCloudScores() {
+  for (const profile of profiles) {
+    await deleteCloudScore(profile.name);
+  }
+}
 
 function loadPasswords() {
   try {
@@ -206,7 +308,8 @@ function shareQuizResult() {
   openWhatsApp(lastQuizShareText);
 }
 
-function shareRanking() {
+async function shareRanking() {
+  await syncScoresFromCloud();
   const scores = loadScores();
   const list = profiles.map(function(profile) {
     const item = scores[profile.name] || { quiz: 0, click: 0, guess: 0, memory: 0 };
@@ -242,6 +345,7 @@ function enterProfile(name, role) {
   document.getElementById("welcomeTitle").innerText = "Bem-vindo, " + name;
   document.getElementById("welcomeText").innerText = role + ", escolhe uma opção e entra na brincadeira.";
   localStorage.setItem("familiaCarlotaProfile", name);
+  syncScoresFromCloud();
 }
 
 function selectProfile(name, role) {
@@ -341,6 +445,7 @@ function recordQuiz(points) {
   const item = ensureScore(scores, getCurrentProfile());
   if (points > item.quiz) item.quiz = points;
   saveScores(scores);
+  uploadScoreFor(getCurrentProfile());
 }
 
 function recordClick(points) {
@@ -348,6 +453,7 @@ function recordClick(points) {
   const item = ensureScore(scores, getCurrentProfile());
   if (points > item.click) item.click = points;
   saveScores(scores);
+  uploadScoreFor(getCurrentProfile());
 }
 
 function recordGuessWin() {
@@ -355,6 +461,7 @@ function recordGuessWin() {
   const item = ensureScore(scores, getCurrentProfile());
   item.guess++;
   saveScores(scores);
+  uploadScoreFor(getCurrentProfile());
 }
 
 function recordMemoryWin() {
@@ -362,11 +469,13 @@ function recordMemoryWin() {
   const item = ensureScore(scores, getCurrentProfile());
   item.memory++;
   saveScores(scores);
+  uploadScoreFor(getCurrentProfile());
 }
 
-function openRanking() {
+async function openRanking() {
   hideSections();
   document.getElementById("ranking").style.display = "block";
+  await syncScoresFromCloud();
   renderRanking();
   const isCreator = getCurrentProfile() === "Conselmo Carlota";
   document.getElementById("clearRankingBtn").style.display = isCreator ? "block" : "none";
@@ -374,7 +483,7 @@ function openRanking() {
   document.getElementById("deleteDataBtn").style.display = isCreator ? "block" : "none";
 }
 
-function clearRanking() {
+async function clearRanking() {
   if (getCurrentProfile() !== "Conselmo Carlota") {
     showPasswordMessage("Acesso Bloqueado", "Só o criador do site pode limpar o ranking.", getCurrentProfile());
     return;
@@ -382,6 +491,7 @@ function clearRanking() {
 
   if (confirm("Queres apagar todos os pontos do ranking?")) {
     localStorage.removeItem("familiaCarlotaScores");
+    await deleteAllCloudScores();
     renderRanking();
   }
 }
@@ -442,106 +552,26 @@ const quizMedium = [
 ];
 
 const quizHard = [
-  {
-    question: "Observa a sequência: 2, 6, 12, 20, 30. Qual é o próximo número?",
-    options: ["36", "40", "42", "44"],
-    answer: 2
-  },
-  {
-    question: "Num número de dois algarismos, o algarismo das dezenas é o dobro do algarismo das unidades e a soma dos algarismos é 12. Qual é o número?",
-    options: ["63", "84", "42", "96"],
-    answer: 1
-  },
-  {
-    question: "Se 5 máquinas fazem 5 peças em 5 minutos, quanto tempo levam 100 máquinas para fazer 100 peças?",
-    options: ["5 minutos", "20 minutos", "50 minutos", "100 minutos"],
-    answer: 0
-  },
-  {
-    question: "Se hoje é quarta-feira, que dia será daqui a 15 dias?",
-    options: ["Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"],
-    answer: 1
-  },
-  {
-    question: "Um relógio marca 15h20. Depois de 2h45, que horas serão?",
-    options: ["17h55", "18h05", "18h15", "18h25"],
-    answer: 1
-  },
-  {
-    question: "Observa as letras: A, C, F, J, O. Qual é a próxima letra?",
-    options: ["S", "T", "U", "V"],
-    answer: 2
-  },
-  {
-    question: "Ana tem o dobro da idade de Bruno. Bruno tem 9 anos. Quantos anos terá Ana daqui a 3 anos?",
-    options: ["18", "19", "20", "21"],
-    answer: 3
-  },
-  {
-    question: "Seis pessoas apertam a mão umas às outras uma única vez. Quantos apertos de mão acontecem no total?",
-    options: ["12", "15", "18", "30"],
-    answer: 1
-  },
-  {
-    question: "Qual destes números, ao ser dividido por 4, deixa resto 2?",
-    options: ["20", "18", "22", "24"],
-    answer: 1
-  },
-  {
-    question: "Se todos os livros são objetos e alguns objetos são pesados, qual conclusão é segura?",
-    options: ["Todos os livros são pesados", "Nenhum livro é pesado", "Não se pode concluir que todos os livros são pesados", "Todos os objetos são livros"],
-    answer: 2
-  },
-  {
-    question: "Observa a sequência: 100, 90, 81, 73, 66. Qual é o próximo número?",
-    options: ["59", "60", "61", "62"],
-    answer: 1
-  },
-  {
-    question: "Um pai tem 40 anos e o filho tem 10 anos. Daqui a quantos anos o pai terá o dobro da idade do filho?",
-    options: ["10 anos", "15 anos", "20 anos", "25 anos"],
-    answer: 2
-  },
-  {
-    question: "Um copo cheio de água pesa 500 gramas. O copo vazio pesa 100 gramas. Quanto pesa só a água?",
-    options: ["300 gramas", "400 gramas", "500 gramas", "600 gramas"],
-    answer: 1
-  },
-  {
-    question: "Se hoje é quinta-feira, que dia foi anteontem?",
-    options: ["Segunda-feira", "Terça-feira", "Quarta-feira", "Sexta-feira"],
-    answer: 1
-  },
-  {
-    question: "Se 3 gatos apanham 3 ratos em 3 minutos, em quanto tempo 6 gatos apanham 6 ratos, mantendo o mesmo ritmo?",
-    options: ["3 minutos", "6 minutos", "9 minutos", "12 minutos"],
-    answer: 0
-  },
-  {
-    question: "Qual é o maior número primo entre 30 e 40?",
-    options: ["31", "33", "37", "39"],
-    answer: 2
-  },
-  {
-    question: "Se A é maior que B, B é maior que C e C é maior que D, quem é o maior de todos?",
-    options: ["A", "B", "C", "D"],
-    answer: 0
-  },
-  {
-    question: "Uma corda foi cortada em 4 partes iguais. Cada parte mede 3 metros. Qual era o comprimento total da corda?",
-    options: ["7 metros", "10 metros", "12 metros", "16 metros"],
-    answer: 2
-  },
-  {
-    question: "Um quadrado tem perímetro de 36 centímetros. Quanto mede cada lado?",
-    options: ["6 centímetros", "8 centímetros", "9 centímetros", "12 centímetros"],
-    answer: 2
-  },
-  {
-    question: "Se 1 vale 5, 2 vale 10, 3 vale 15 e 4 vale 20, seguindo a igualdade inicial, quanto vale 5?",
-    options: ["1", "5", "20", "25"],
-    answer: 0
-  }
+  { question: "Observa a sequência: 2, 6, 12, 20, 30. Qual é o próximo número?", options: ["36", "40", "42", "44"], answer: 2 },
+  { question: "Num número de dois algarismos, o algarismo das dezenas é o dobro do algarismo das unidades e a soma dos algarismos é 12. Qual é o número?", options: ["63", "84", "42", "96"], answer: 1 },
+  { question: "Se 5 máquinas fazem 5 peças em 5 minutos, quanto tempo levam 100 máquinas para fazer 100 peças?", options: ["5 minutos", "20 minutos", "50 minutos", "100 minutos"], answer: 0 },
+  { question: "Se hoje é quarta-feira, que dia será daqui a 15 dias?", options: ["Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"], answer: 1 },
+  { question: "Um relógio marca 15h20. Depois de 2h45, que horas serão?", options: ["17h55", "18h05", "18h15", "18h25"], answer: 1 },
+  { question: "Observa as letras: A, C, F, J, O. Qual é a próxima letra?", options: ["S", "T", "U", "V"], answer: 2 },
+  { question: "Ana tem o dobro da idade de Bruno. Bruno tem 9 anos. Quantos anos terá Ana daqui a 3 anos?", options: ["18", "19", "20", "21"], answer: 3 },
+  { question: "Seis pessoas apertam a mão umas às outras uma única vez. Quantos apertos de mão acontecem no total?", options: ["12", "15", "18", "30"], answer: 1 },
+  { question: "Qual destes números, ao ser dividido por 4, deixa resto 2?", options: ["20", "18", "22", "24"], answer: 1 },
+  { question: "Se todos os livros são objetos e alguns objetos são pesados, qual conclusão é segura?", options: ["Todos os livros são pesados", "Nenhum livro é pesado", "Não se pode concluir que todos os livros são pesados", "Todos os objetos são livros"], answer: 2 },
+  { question: "Observa a sequência: 100, 90, 81, 73, 66. Qual é o próximo número?", options: ["59", "60", "61", "62"], answer: 1 },
+  { question: "Um pai tem 40 anos e o filho tem 10 anos. Daqui a quantos anos o pai terá o dobro da idade do filho?", options: ["10 anos", "15 anos", "20 anos", "25 anos"], answer: 2 },
+  { question: "Um copo cheio de água pesa 500 gramas. O copo vazio pesa 100 gramas. Quanto pesa só a água?", options: ["300 gramas", "400 gramas", "500 gramas", "600 gramas"], answer: 1 },
+  { question: "Se hoje é quinta-feira, que dia foi anteontem?", options: ["Segunda-feira", "Terça-feira", "Quarta-feira", "Sexta-feira"], answer: 1 },
+  { question: "Se 3 gatos apanham 3 ratos em 3 minutos, em quanto tempo 6 gatos apanham 6 ratos, mantendo o mesmo ritmo?", options: ["3 minutos", "6 minutos", "9 minutos", "12 minutos"], answer: 0 },
+  { question: "Qual é o maior número primo entre 30 e 40?", options: ["31", "33", "37", "39"], answer: 2 },
+  { question: "Se A é maior que B, B é maior que C e C é maior que D, quem é o maior de todos?", options: ["A", "B", "C", "D"], answer: 0 },
+  { question: "Uma corda foi cortada em 4 partes iguais. Cada parte mede 3 metros. Qual era o comprimento total da corda?", options: ["7 metros", "10 metros", "12 metros", "16 metros"], answer: 2 },
+  { question: "Um quadrado tem perímetro de 36 centímetros. Quanto mede cada lado?", options: ["6 centímetros", "8 centímetros", "9 centímetros", "12 centímetros"], answer: 2 },
+  { question: "Se 1 vale 5, 2 vale 10, 3 vale 15 e 4 vale 20, seguindo a igualdade inicial, quanto vale 5?", options: ["1", "5", "20", "25"], answer: 0 }
 ];
 
 let currentQuestion = 0;
@@ -966,13 +996,14 @@ function fecharModalApagar() {
   document.getElementById("modalApagar").classList.add("hidden");
 }
 
-function confirmarApagarDados() {
+async function confirmarApagarDados() {
   if (getCurrentProfile() !== "Conselmo Carlota") {
     fecharModalApagar();
     showPasswordMessage("Acesso Bloqueado", "Só o criador do site pode apagar senhas e ranking.", getCurrentProfile());
     return;
   }
 
+  await deleteAllCloudScores();
   localStorage.clear();
   sessionStorage.clear();
   location.reload();
