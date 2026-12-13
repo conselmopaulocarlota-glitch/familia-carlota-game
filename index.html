@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Família Carlota Game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="confettiBox"></div>
+  <audio id="bgMusic" src="musica.m4a" loop></audio>
+
+  <div class="container">
+    <span class="badge">Projeto criado por Conselmo Carlota</span>
+    <h1>Família Carlota Game</h1>
+    <p class="subtitle">Um espaço divertido para jogar, rir, ver fotos e descobrir quem conhece melhor a família.</p>
+
+    <div class="card" id="chooseProfile">
+      <h2 style="margin-bottom: 14px;">Escolhe o teu perfil</h2>
+      <div class="profiles">
+        <div class="profile" onclick="selectProfile('João Custódio', 'O mais velho')">
+          <div class="avatar"><span>J</span><img src="joao.jpg" onerror="this.remove()"></div>
+          <h3>João Custódio</h3><p>O mais velho</p>
+        </div>
+        <div class="profile" onclick="selectProfile('Moisés Mendes', 'O segundo')">
+          <div class="avatar"><span>M</span><img src="moises.jpg" onerror="this.remove()"></div>
+          <h3>Moisés Mendes</h3><p>O segundo</p>
+        </div>
+        <div class="profile" onclick="selectProfile('Carlota Carlota', 'A quarta')">
+          <div class="avatar"><span>C</span><img src="carlota.jpg" onerror="this.remove()"></div>
+          <h3>Carlota Carlota</h3><p>A quarta</p>
+        </div>
+        <div class="profile" onclick="selectProfile('António Carlota', 'O quinto')">
+          <div class="avatar"><span>A</span><img src="antonio.jpg" onerror="this.remove()"></div>
+          <h3>António Carlota</h3><p>O quinto</p>
+        </div>
+        <div class="profile" onclick="selectProfile('Mérlio Carlota', 'O sexto')">
+          <div class="avatar"><span>M</span><img src="merlio.jpg" onerror="this.remove()"></div>
+          <h3>Mérlio Carlota</h3><p>O sexto</p>
+        </div>
+        <div class="profile" onclick="selectProfile('Carlos Nogueira', 'Irmão')">
+          <div class="avatar"><span>C</span><img src="carlos.jpg" onerror="this.remove()"></div>
+          <h3>Carlos Nogueira</h3><p>Irmão</p>
+        </div>
+        <div class="profile" onclick="selectProfile('Conselmo Carlota', 'O criador do site')">
+          <div class="avatar"><span>C</span><img src="conselmo.jpg" onerror="this.remove()"></div>
+          <h3>Conselmo Carlota</h3><p>O criador do site</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="menu">
+      <div class="welcome">
+        <h2 id="welcomeTitle">Bem-vindo</h2>
+        <p id="welcomeText">Prepara-te para a diversão.</p>
+      </div>
+
+      <div class="menu-grid">
+        <button onclick="openQuizLevels()">Quiz de Lógica</button>
+        <button class="gold" onclick="openGames()">Mini-Jogos</button>
+        <button class="purple" onclick="openGallery()">Galeria</button>
+        <button class="pink" onclick="openSurprise()">Surpresa Final</button>
+      </div>
+
+      <button class="dark full" onclick="openRanking()">Ranking da Família</button>
+      <button class="full" onclick="shareChallenge()">Desafiar no WhatsApp</button>
+      <button class="full" id="audioBtn" onclick="toggleMusic()">Ativar Música</button>
+      <button class="purple full" onclick="changeMyPassword()">Alterar Minha Senha</button>
+      <button class="dark full" onclick="changeProfile()">Trocar Perfil</button>
+    </div>
+
+    <div class="card" id="quizLevels" style="display: none;">
+      <h2 style="margin-bottom: 8px;">Escolhe o nível do Quiz</h2>
+      <p style="color: #cbd5e1; margin-bottom: 14px;">Cada nível tem perguntas e tempo diferentes.</p>
+      <button class="full" onclick="startQuiz('facil')">Fácil - 10 perguntas · 30s</button>
+      <button class="gold full" onclick="startQuiz('medio')">Médio - 15 perguntas · 20s</button>
+      <button class="pink full" onclick="startQuiz('dificil')">Difícil - 20 perguntas · 15s</button>
+      <button class="dark full" onclick="backToMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div class="card" id="ranking">
+      <h2 style="margin-bottom: 8px;">Ranking da Família</h2>
+      <p style="color: #cbd5e1; margin-bottom: 14px;">Os pontos ficam guardados neste telemóvel.</p>
+      <div id="rankingList"></div>
+      <button class="full" onclick="shareRanking()">Partilhar Ranking no WhatsApp</button>
+      <button class="purple full" id="resetPasswordBtn" onclick="resetProfilePassword()">Repor Senha de Perfil</button>
+      <button class="pink full" id="clearRankingBtn" onclick="clearRanking()">Limpar Ranking</button>
+      <button class="pink full" id="deleteDataBtn" onclick="abrirModalApagar()" style="display: none;">Apagar Senhas e Ranking</button>
+      <button class="gold full" onclick="backToMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div class="card" id="quiz">
+      <div class="quiz-info">
+        <span id="quizProgress">Pergunta 1</span>
+        <span id="quizTimer">Tempo: 20s</span>
+        <span id="quizScore">Pontos: 0</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div id="progressBar"></div>
+      </div>
+
+      <h2 id="question">Pergunta</h2>
+      <div id="options"></div>
+      <div id="quizResult"></div>
+      <div id="quizReview"></div>
+      <button class="full" id="shareQuizBtn" onclick="shareQuizResult()" style="display: none;">Partilhar Resultado no WhatsApp</button>
+
+      <button class="gold full" onclick="backToMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div class="card" id="games">
+      <h2 style="margin-bottom: 14px;">Mini-Jogos</h2>
+
+      <div class="game-box">
+        <h3>Clique Rápido</h3>
+        <p>Carrega no botão o máximo de vezes possível em 10 segundos.</p>
+        <div class="big-number" id="clickTime">10</div>
+        <p style="text-align: center;">Cliques: <strong id="clickCount">0</strong></p>
+        <button class="full" id="startClickBtn" onclick="startClickGame()">Começar</button>
+        <button class="gold full" id="clickBtn" onclick="clickFast()" disabled>CLICA AQUI</button>
+        <div class="game-result" id="clickResult"></div>
+      </div>
+
+      <div class="game-box">
+        <h3>Adivinha o Número</h3>
+        <p>Estou a pensar num número de 1 a 50. Tens 6 tentativas.</p>
+        <input type="number" id="guessInput" placeholder="Escreve o teu palpite">
+        <button class="purple full" onclick="checkGuess()">Tentar</button>
+        <button class="full" onclick="startGuessGame()">Novo Número</button>
+        <div class="game-result" id="guessResult"></div>
+      </div>
+
+      <div class="game-box">
+        <h3>Jogo da Memória</h3>
+        <p>Encontra os pares das fotos da família. Quanto menos jogadas, melhor.</p>
+        <div class="memory-info">
+          <span id="memoryMoves">Jogadas: 0</span>
+          <span id="memoryPairs">Pares: 0/6</span>
+        </div>
+        <div id="memoryBoard" class="memory-board"></div>
+        <button class="purple full" onclick="startMemoryGame()">Novo Jogo da Memória</button>
+        <div class="game-result" id="memoryResult"></div>
+      </div>
+
+      <button class="gold full" onclick="backToMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div class="card" id="gallery">
+      <h2 style="margin-bottom: 8px;">Galeria da Família</h2>
+      <p style="color: #cbd5e1; margin-bottom: 14px;">Carrega numa foto para ver maior.</p>
+
+      <div class="gallery-grid">
+        <div class="photo-card" onclick="openPhoto('joao.jpg', 'João Custódio', 'O mais velho da família.')">
+          <img src="joao.jpg" alt="João Custódio">
+          <div class="photo-info"><h3>João Custódio</h3><p>O mais velho</p></div>
+        </div>
+
+        <div class="photo-card" onclick="openPhoto('moises.jpg', 'Moisés Mendes', 'O segundo da família.')">
+          <img src="moises.jpg" alt="Moisés Mendes">
+          <div class="photo-info"><h3>Moisés Mendes</h3><p>O segundo</p></div>
+        </div>
+
+        <div class="photo-card" onclick="openPhoto('carlota.jpg', 'Carlota Carlota', 'A quarta da família.')">
+          <img src="carlota.jpg" alt="Carlota Carlota">
+          <div class="photo-info"><h3>Carlota Carlota</h3><p>A quarta</p></div>
+        </div>
+
+        <div class="photo-card" onclick="openPhoto('antonio.jpg', 'António Carlota', 'O quinto da família.')">
+          <img src="antonio.jpg" alt="António Carlota">
+          <div class="photo-info"><h3>António Carlota</h3><p>O quinto</p></div>
+        </div>
+
+        <div class="photo-card" onclick="openPhoto('merlio.jpg', 'Mérlio Carlota', 'O sexto da família.')">
+          <img src="merlio.jpg" alt="Mérlio Carlota">
+          <div class="photo-info"><h3>Mérlio Carlota</h3><p>O sexto</p></div>
+        </div>
+
+        <div class="photo-card" onclick="openPhoto('carlos.jpg', 'Carlos Nogueira', 'Irmão da família.')">
+          <img src="carlos.jpg" alt="Carlos Nogueira">
+          <div class="photo-info"><h3>Carlos Nogueira</h3><p>Irmão</p></div>
+        </div>
+
+        <div class="photo-card" onclick="openPhoto('conselmo.jpg', 'Conselmo Carlota', 'O criador deste site.')">
+          <img src="conselmo.jpg" alt="Conselmo Carlota">
+          <div class="photo-info"><h3>Conselmo Carlota</h3><p>O criador do site</p></div>
+        </div>
+      </div>
+
+      <button class="gold full" onclick="backToMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div class="card" id="surprise">
+      <div class="surprise-box">
+        <h2>Surpresa Final</h2>
+        <div class="gift">🎁</div>
+        <p style="color: #e5e7eb;">Chegaste ao fim. Agora abre a surpresa preparada pelo Conselmo.</p>
+        <button class="pink full" onclick="revealSurprise()">Abrir Surpresa</button>
+
+        <div id="surpriseContent">
+          <h3 id="surpriseTitle">Parabéns</h3>
+          <p id="surpriseText" style="color: #e5e7eb; line-height: 1.5; margin-top: 10px;"></p>
+
+          <div class="certificate">
+            <h3>Certificado Família Carlota</h3>
+            <p>Este site foi criado por <strong>Conselmo Carlota</strong> como prova de aprendizagem, dedicação e evolução na informática.</p>
+            <p style="margin-top: 10px;">Missão cumprida: divertir a família e mostrar que o caminho está a ser bem feito.</p>
+          </div>
+        </div>
+      </div>
+
+      <button class="gold full" onclick="backToMenu()">Voltar ao Menu</button>
+    </div>
+
+    <p class="footer">Feito com dedicação por Conselmo Carlota, futuro informático.</p>
+  </div>
+
+  <div id="photoModal">
+    <div class="modal-box">
+      <img id="modalImage" src="" alt="Foto ampliada">
+      <h2 id="modalTitle">Nome</h2>
+      <p id="modalText">Descrição</p>
+      <button class="pink full" onclick="closePhoto()">Fechar</button>
+    </div>
+  </div>
+
+  <div id="passwordModal">
+    <div class="password-box">
+      <div class="password-avatar" id="passwordAvatar"><span>C</span></div>
+      <h2 id="passwordTitle">Senha do Perfil</h2>
+      <p id="passwordSubtitle">Escreve a tua senha para entrar.</p>
+
+      <select id="passwordSelect" style="display: none;"></select>
+
+      <div class="password-field" id="passwordInputWrap">
+        <input type="password" id="passwordInput" placeholder="Senha">
+        <button type="button" class="eye-btn" onclick="togglePasswordVisibility('passwordInput', this)">👁️</button>
+      </div>
+
+      <div class="password-field" id="passwordConfirmWrap" style="display: none;">
+        <input type="password" id="passwordConfirm" placeholder="Confirmar senha">
+        <button type="button" class="eye-btn" onclick="togglePasswordVisibility('passwordConfirm', this)">👁️</button>
+      </div>
+
+      <div class="password-error" id="passwordError"></div>
+
+      <div class="password-actions">
+        <button class="dark" onclick="closePasswordModal()">Cancelar</button>
+        <button id="passwordSubmitBtn" onclick="submitPasswordModal()">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalApagar" class="modal-apagar hidden">
+    <div class="modal-apagar-caixa">
+      <h3>Apagar dados?</h3>
+      <p>Queres apagar todas as senhas, pontos e ranking guardados neste telemóvel?</p>
+      <div class="modal-apagar-botoes">
+        <button onclick="fecharModalApagar()">Cancelar</button>
+        <button class="perigo" onclick="confirmarApagarDados()">Apagar</button>
+      </div>
+    </div>
+  </div>
+
+<script src="script.js"></script>
+</body>
+</html>
