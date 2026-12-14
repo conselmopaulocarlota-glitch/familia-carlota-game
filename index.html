@@ -5,8 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Família Carlota Game</title>
 <link rel="stylesheet" href="style.css">
+<style>
+#familyGate{position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;align-items:center;justify-content:center;padding:20px}
+#familyGate .gate-box{background:#1e293b;width:100%;max-width:360px;border-radius:18px;padding:24px;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#familyGate h2{margin:0 0 8px}
+#familyGate p{color:#cbd5e1;font-size:14px;line-height:1.5}
+#familyGate input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;margin-top:14px;font-size:16px}
+#familyGate button{width:100%;padding:13px;border:0;border-radius:10px;background:#f59e0b;color:#111827;font-weight:800;font-size:16px;margin-top:12px;cursor:pointer}
+#familyGateError{color:#fda4af;min-height:20px;margin-top:10px;font-size:14px}
+</style>
 </head>
 <body>
+  <div id="familyGate">
+    <div class="gate-box">
+      <div style="font-size:42px">🔒</div>
+      <h2>Família Carlota Game</h2>
+      <p>Este site é só para a família.<br>Escreve a senha da família para entrar.</p>
+      <input type="password" id="familyPasswordInput" placeholder="Senha da família" autocomplete="off">
+      <button onclick="checkFamilyPassword()">Entrar</button>
+      <div id="familyGateError"></div>
+    </div>
+  </div>
+
   <div id="confettiBox"></div>
   <audio id="bgMusic" src="musica.m4a" loop></audio>
 
@@ -262,6 +282,24 @@
     </div>
   </div>
 
+<script>
+function checkFamilyPassword(){
+  var v = document.getElementById('familyPasswordInput').value;
+  if(v === 'Paulo_Carlota'){
+    sessionStorage.setItem('familiaDesbloqueado','sim');
+    document.getElementById('familyGate').style.display='none';
+  } else {
+    document.getElementById('familyGateError').textContent='Senha errada. Tenta de novo.';
+  }
+}
+document.addEventListener('DOMContentLoaded', function(){
+  if(sessionStorage.getItem('familiaDesbloqueado')==='sim'){
+    document.getElementById('familyGate').style.display='none';
+  }
+  var inp = document.getElementById('familyPasswordInput');
+  if(inp){ inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ checkFamilyPassword(); } }); }
+});
+</script>
 <script src="script.js"></script>
 </body>
 </html>
